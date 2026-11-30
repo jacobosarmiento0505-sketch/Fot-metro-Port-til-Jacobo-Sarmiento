@@ -65,3 +65,33 @@
 - Equipo 2, sección 1: Jacobo Sarmiento, Sofía Kotoras y Jimena Otero.
 - Pendiente para la siguiente etapa: fabricación en la CNC, montaje, pruebas de
   alimentación e I2C y firmware.
+
+## Parte III: montaje, pruebas y preparación de la defensa (noviembre de 2026)
+
+- El profesor aprobó la versión final del diseño y la placa se mandó a fabricar; se fresó la placa v2
+  (117,3 × 77,3 mm). Una primera placa se fresó con un archivo equivocado y se rehízo.
+- **Montaje:** se soldaron resistencias, condensadores, pulsadores, tiras de pines y el interruptor SW1
+  (con cables, porque sus patas no calzaban en el paso de 2,54 mm). Se corrigió la posición de una
+  resistencia antes de soldarla.
+- **Cambios de hardware respecto al diseño:** XIAO ESP32C3 en vez del ESP32 DevKit (disponible en el
+  laboratorio), pantalla OLED 1,5" SH1107 en vez de la SSD1306 de 0,96", interruptor de palanca con cables,
+  y alimentación solo por USB-C (la etapa de batería, cargador y elevador no se pobló). Antes de energizar
+  se detectó que los cables de VCC y GND de la pantalla estaban invertidos y se corrigieron.
+- **Firmware:** programa para la XIAO con calibración con blanco, absorbancia `A = log10(I0/I)` por canal,
+  pantalla SH1107, memoria no volátil y salida por puerto serie, más un escáner I2C para probar el cableado.
+  Se configuró Arduino IDE (esp32 3.2.0, placa XIAO_ESP32C3, USB CDC On Boot) y se cargó el programa.
+  Cuando la carga fallaba en «Connecting......» se resolvió entrando en modo BOOT a mano.
+- **Pruebas por partes** (siguiendo el consejo del profesor de probar cada módulo por separado):
+  - Sensor TCS34725 solo: detectado en 0x29. Pantalla sola: detectada en 0x3C. Ambos juntos en protoboard:
+    0x29 y 0x3C.
+  - Placa sin componentes de más: sin cortocircuitos entre alimentación, GND y señales; las soldaduras tienen
+    continuidad con sus pistas.
+  - Placa + XIAO (J3): el bus I2C queda sano (sin errores de timeout, lo que confirma los pull-ups R1/R2 y el
+    riel de 3,3 V).
+  - Placa + sensor por J5: el escáner no detecta el sensor y su LED no enciende, es decir, no recibe 3,3 V.
+    Se midió continuidad y voltaje punto a punto (XIAO 3V3 → J3 pin 3 → J5 pin 7 → VIN del sensor) para
+    ubicar el corte. **Pendiente de resolver.**
+- Se actualizaron el README (estado, versión, cambios, conexiones, validación), el diagrama de bloques y las
+  instrucciones de firmware al hardware realmente armado.
+- Pendiente: terminar el diagnóstico de J5, probar la pantalla por J4, calibrar con agua, curva con diluciones
+  (0, 25, 50, 75, 100 %), repetibilidad (5 mediciones), imprimir la caja v2 y crear la versión `v1.0-defensa`.

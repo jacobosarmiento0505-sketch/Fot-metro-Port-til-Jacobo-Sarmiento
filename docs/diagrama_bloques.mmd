@@ -1,0 +1,10 @@
+flowchart LR
+  USB["USB-C 5 V"] --> XIAO["XIAO ESP32C3<br/>(regula 3,3 V)"]
+  XIAO -->|"3,3 V + I2C (J5)"| SEN["Sensor de color<br/>TCS34725"]
+  XIAO -->|"3,3 V + I2C (J4)"| OLED["Pantalla OLED<br/>SH1107 1,5 in"]
+  BTN["Botones<br/>CALIBRAR / MEDIR"] --> XIAO
+  LED["LED blanco del módulo"] -.->|"luz"| MUE(["Muestra"])
+  MUE -.->|"luz transmitida / reflejada"| SEN
+  SEN -->|"R, G, B, Clear"| XIAO
+  XIAO -->|"absorbancia"| OLED
+  XIAO -->|"serie 115200 baud"| PC["Computador<br/>(solo registro, opcional)"]

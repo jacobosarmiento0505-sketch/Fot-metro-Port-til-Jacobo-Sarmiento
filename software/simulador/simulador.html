@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de sensor - Fotómetro Eq.2</title>
+<style>
+  :root{--bg:#f6f8fa;--card:#fff;--ink:#1a1a1a;--mut:#5a6672;--line:#d0d7de;--acc:#0b3d5c;--ok:#1a7f37;--bad:#cf222e;--r:#d1242f;--g:#2da44e;--b:#2f6feb}
+  @media (prefers-color-scheme: dark){:root{--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--mut:#8b949e;--line:#30363d;--acc:#58a6ff;--ok:#3fb950;--bad:#f85149;--r:#ff7b72;--g:#56d364;--b:#79c0ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;padding:16px}
+  h1{font-size:20px;margin:0 0 2px;color:var(--acc)} p.sub{margin:0 0 14px;color:var(--mut)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;overflow-x:auto}
+  .card h2{font-size:15px;margin:0 0 10px}
+  label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+  input[type=number],select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+  input[type=range]{width:100%}
+  .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  button{padding:8px 12px;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;font-size:14px;margin:3px 3px 3px 0}
+  button.sec{background:transparent;color:var(--acc)} button:disabled{opacity:.4;cursor:not-allowed}
+  .status{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line)}
+  .on{color:var(--ok);border-color:var(--ok)} .off{color:var(--bad);border-color:var(--bad)}
+  .banner{border-left:4px solid #e0a800;background:rgba(224,168,0,.12);padding:8px 10px;margin:0 0 14px;border-radius:4px;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right} th{color:var(--mut);font-weight:600}
+  th:first-child,td:first-child{text-align:left}
+  #log{height:170px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;font:12px/1.35 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+  .tx{color:var(--acc)} .rx{color:var(--ink)} .er{color:var(--bad)}
+  canvas{width:100%;max-width:900px;height:auto;display:block;margin:0 auto}
+  .legend span{margin-right:12px;font-size:13px} .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+  .small{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>Simulador de sensor TCS34725</h1>
+<p class="sub">El computador hace de sensor: genera valores R, G, B, Clear y se los envía a la XIAO por USB. La XIAO calcula la absorbancia y la muestra en su pantalla.</p>
+<div class="banner"><b>Datos simulados.</b> Los valores crudos los genera este programa con la ley de Beer-Lambert; no son mediciones de una muestra real. Sirven para comprobar el procesamiento del firmware (calibración, absorbancia, pantalla, fallas). Requiere Chrome o Edge. Cierre el Monitor Serie de Arduino antes de conectar.</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>1. Conexión</h2>
+    <button id="btnConn">Conectar a la XIAO</button>
+    <span id="st" class="status off">desconectado</span>
+    <p class="small">La XIAO sin sensor entra sola en modo simulado y su pantalla dice «FOTOMETRO SIMULADO».</p>
+    <h2 style="margin-top:14px">2. Blanco (agua), valores crudos</h2>
+    <div class="row">
+      <div><label>R</label><input id="wR" type="number" value="12000"></div>
+      <div><label>G</label><input id="wG" type="number" value="15000"></div>
+      <div><label>B</label><input id="wB" type="number" value="9000"></div>
+      <div><label>Clear</label><input id="wC" type="number" value="36000"></div>
+    </div>
+    <label>Colorante simulado (absorbancia a 100 %)</label>
+    <select id="dye">
+      <option value="0.05,0.60,0.08">Rojo: absorbe sobre todo verde (R 0,05 · G 0,60 · B 0,08)</option>
+      <option value="0.55,0.15,0.04">Azul/cian: absorbe sobre todo rojo (R 0,55 · G 0,15 · B 0,04)</option>
+      <option value="0.04,0.10,0.70">Amarillo: absorbe sobre todo azul (R 0,04 · G 0,10 · B 0,70)</option>
+    </select>
+    <label>Ruido de lectura: <span id="nv">0,5</span> %</label>
+    <input id="noise" type="range" min="0" max="3" step="0.1" value="0.5">
+  </div>
+
+  <div class="card">
+    <h2>3. Enviar al equipo</h2>
+    <label>Concentración del colorante: <b id="cv">50</b> %</label>
+    <input id="conc" type="range" min="0" max="100" step="5" value="50">
+    <div>
+      <button id="bCal" disabled>Calibrar (enviar blanco)</button>
+      <button id="bMed" disabled>Medir (enviar muestra)</button>
+    </div>
+    <h2 style="margin-top:12px">Pruebas automáticas</h2>
+    <button id="bCurva" class="sec" disabled>Curva de diluciones (0, 25, 50, 75, 100 %)</button>
+    <button id="bRep" class="sec" disabled>Repetibilidad (5 × la concentración actual)</button>
+    <h2 style="margin-top:12px">Prueba de fallas</h2>
+    <button id="bBad" class="sec" disabled>Dato fuera de rango</button>
+    <button id="bGarb" class="sec" disabled>Comando con formato incorrecto</button>
+    <p class="small">Las fallas deben producir un mensaje de error en la pantalla y en el puerto serie, sin romper el equipo.</p>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h2>Registro de comunicación</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2>Resultados</h2>
+    <table id="tbl"><thead><tr><th>Conc. %</th><th>A_R</th><th>A_G</th><th>A_B</th><th>Esperado</th><th>Dif.</th></tr></thead><tbody></tbody></table>
+    <p class="small" id="fit"></p>
+    <button id="bCsv" class="sec">Descargar CSV</button>
+    <button id="bClear" class="sec">Borrar resultados</button>
+  </div>
+
+  <div class="card" style="grid-column:1/-1">
+    <h2>Absorbancia medida por la XIAO vs. concentración</h2>
+    <div class="legend"><span><i style="background:var(--r)"></i>R</span><span><i style="background:var(--g)"></i>G</span><span><i style="background:var(--b)"></i>B</span></div>
+    <canvas id="cv2" width="960" height="500"></canvas>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let port=null, writer=null, buf='', waiter=null;
+let rows=[];               // {conc, aR,aG,aB, exp, raw}
+let pending=null;          // datos de la última muestra enviada
+
+function log(txt,cls){const d=$('log');const s=document.createElement('div');s.className=cls||'rx';s.textContent=txt;d.appendChild(s);d.scrollTop=d.scrollHeight;}
+function setConn(on){ $('st').textContent=on?'conectado':'desconectado'; $('st').className='status '+(on?'on':'off');
+  ['bCal','bMed','bCurva','bRep','bBad','bGarb'].forEach(i=>$(i).disabled=!on); $('btnConn').textContent=on?'Desconectar':'Conectar a la XIAO'; }
+
+$('noise').oninput=e=>$('nv').textContent=String(e.target.value).replace('.',',');
+$('conc').oninput=e=>$('cv').textContent=e.target.value;
+
+async function connect(){
+  if(port){ try{ writer.releaseLock(); await port.close(); }catch(e){} port=null; setConn(false); return; }
+  if(!('serial' in navigator)){ alert('Este navegador no tiene Web Serial. Use Chrome o Edge.'); return; }
+  try{
+    port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    writer=port.writable.getWriter();
+    setConn(true); log('Conectado. Esperando a la XIAO...','tx');
+    readLoop();
+    await sleep(2000);   // la XIAO puede reiniciarse al abrir el puerto
+  }catch(e){ log('No se pudo conectar: '+e.message,'er'); port=null; setConn(false); }
+}
+async function readLoop(){
+  const dec=new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(()=>{});
+  const rd=dec.readable.getReader();
+  try{ for(;;){ const {value,done}=await rd.read(); if(done)break; buf+=value; let i;
+    while((i=buf.search(/[\r\n]/))>=0){ const l=buf.slice(0,i).trim(); buf=buf.slice(i+1); if(l) onLine(l); } } }catch(e){}
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function onLine(l){
+  log(l, l.startsWith('ERROR')||l.startsWith('AVISO')?'er':'rx');
+  if(/^(BLANCO|MUESTRA|ERROR)/.test(l) && waiter){ const w=waiter; waiter=null; w(l); }
+}
+async function send(cmd){
+  log('> '+cmd,'tx');
+  const p=new Promise(res=>{ waiter=res; setTimeout(()=>{ if(waiter===res){waiter=null;res(null);} },4000); });
+  await writer.write(new TextEncoder().encode(cmd+'\n'));
+  return p;
+}
+
+// ---- generación de valores crudos (simulación del sensor) ----
+function white(){ return [+$('wR').value,+$('wG').value,+$('wB').value,+$('wC').value]; }
+function dye(){ return $('dye').value.split(',').map(Number); }
+function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)/0.5; }   // ~N(0,1)
+function sampleRaw(conc){
+  const w=white(), a=dye(), n=+$('noise').value/100;
+  const ch=[0,1,2].map(k=> w[k]*Math.pow(10,-a[k]*conc/100)*(1+n*gauss()));
+  // Clear: aproximado como el promedio ponderado de los canales visibles
+  const clearBlanco=w[3], f=(ch[0]/w[0]+ch[1]/w[1]+ch[2]/w[2])/3;
+  const c=clearBlanco*f*(1+n*gauss());
+  return [...ch,c].map(v=>Math.max(0,Math.min(65535,Math.round(v))));
+}
+function parseMuestra(l){ const o={}; l.split(';').slice(1).forEach(kv=>{const [k,v]=kv.split('='); o[k]=v;}); return o; }
+
+async function calibrar(){ const w=white(); await send(`CAL,${w[0]},${w[1]},${w[2]},${w[3]}`); }
+async function medir(conc){
+  const raw=sampleRaw(conc), w=white();
+  const resp=await send(`MED,${raw.join(',')}`);
+  if(!resp||!resp.startsWith('MUESTRA')) return null;
+  const o=parseMuestra(resp), a=[+o.A_R,+o.A_G,+o.A_B];
+  const esp=[0,1,2].map(k=>Math.log10(w[k]/raw[k]));         // lo que debería dar el cálculo
+  const kmax=dye().indexOf(Math.max(...dye()));
+  rows.push({conc, aR:a[0], aG:a[1], aB:a[2], exp:esp[kmax], kmax, diff:a[kmax]-esp[kmax], raw});
+  render(); return a;
+}
+$('bCal').onclick=calibrar;
+$('bMed').onclick=()=>medir(+$('conc').value);
+$('bCurva').onclick=async()=>{ await calibrar(); await sleep(300); for(const c of [0,25,50,75,100]){ await medir(c); await sleep(300);} };
+$('bRep').onclick=async()=>{ const c=+$('conc').value; for(let i=0;i<5;i++){ await medir(c); await sleep(300);} };
+$('bBad').onclick=()=>send('MED,70000,100,100,100');
+$('bGarb').onclick=()=>send('hola equipo');
+
+// ---- tabla, ajuste lineal y gráfica ----
+const f3=v=>Number.isFinite(v)?(Math.abs(v)<0.0005?0:v).toFixed(3).replace('.',','):'-';
+function r2(xs,ys){ const n=xs.length; if(n<3) return null; const mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+  let sxy=0,sxx=0,syy=0; for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2;} if(!sxx||!syy) return null; return {r2:sxy*sxy/(sxx*syy), m:sxy/sxx}; }
+function render(){
+  const tb=$('tbl').querySelector('tbody'); tb.innerHTML='';
+  rows.forEach(r=>{ const tr=document.createElement('tr'); const ch='RGB'[r.kmax];
+    tr.innerHTML=`<td>${r.conc}</td><td>${f3(r.aR)}</td><td>${f3(r.aG)}</td><td>${f3(r.aB)}</td><td>${ch} ${f3(r.exp)}</td><td>${(r.diff>=0?'+':'')+f3(r.diff)}</td>`; tb.appendChild(tr); });
+  const ks=[...new Set(rows.map(r=>r.conc))]; 
+  if(ks.length>=3){ const k=rows[rows.length-1].kmax, key=['aR','aG','aB'][k]; const f=r2(rows.map(r=>r.conc),rows.map(r=>r[key]));
+    $('fit').textContent= f? `Canal ${'RGB'[k]} vs concentración: R² = ${f.r2.toFixed(4).replace('.',',')} (ajuste lineal, ${rows.length} puntos)`:''; } else $('fit').textContent='';
+  draw();
+}
+function draw(){
+  const c=$('cv2'), g=c.getContext('2d'); const W=c.width,H=c.height, L=84,R=20,T=20,B=52;
+  const css=getComputedStyle(document.documentElement); const ink=css.getPropertyValue('--mut').trim(), line=css.getPropertyValue('--line').trim();
+  g.clearRect(0,0,W,H); g.font='18px system-ui'; g.fillStyle=ink; g.strokeStyle=line;
+  const ymax=Math.max(0.2,...rows.map(r=>Math.max(r.aR,r.aG,r.aB).valueOf()||0))*1.1;
+  const X=v=>L+(W-L-R)*v/100, Y=v=>H-B-(H-T-B)*v/ymax;
+  for(let i=0;i<=4;i++){ const v=ymax*i/4; g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(W-R,Y(v)); g.stroke(); g.fillText(v.toFixed(2).replace('.',','),8,Y(v)+6); }
+  [0,25,50,75,100].forEach(v=>g.fillText(v+'',X(v)-10,H-26));
+  g.fillText('Concentración (%)',W/2-70,H-4); g.save(); g.translate(20,H/2+40); g.rotate(-Math.PI/2); g.fillText('Absorbancia',0,0); g.restore();
+  [['aR','--r'],['aG','--g'],['aB','--b']].forEach(([k,cv])=>{ const col=css.getPropertyValue(cv).trim(); g.fillStyle=col; g.strokeStyle=col;
+    const pts=rows.filter(r=>Number.isFinite(r[k])).sort((a,b)=>a.conc-b.conc); g.lineWidth=2.5; g.beginPath(); pts.forEach((r,i)=>{ i?g.lineTo(X(r.conc),Y(r[k])):g.moveTo(X(r.conc),Y(r[k])); }); g.stroke();
+    pts.forEach(r=>{ g.beginPath(); g.arc(X(r.conc),Y(r[k]),5,0,7); g.fill(); }); });
+}
+$('bClear').onclick=()=>{rows=[];render();};
+$('bCsv').onclick=()=>{
+  const head='conc_pct,R,G,B,C,A_R,A_G,A_B,A_esperado_canal_max,diferencia\n';
+  const body=rows.map(r=>[r.conc,...r.raw,r.aR,r.aG,r.aB,r.exp.toFixed(4),r.diff.toFixed(4)].join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([head+body+'\n'],{type:'text/csv'})); a.download='simulacion_fotometro.csv'; a.click();
+};
+$('btnConn').onclick=connect; render();
+</script>
+</body>
+</html>
