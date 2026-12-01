@@ -128,7 +128,7 @@ void calibrarCon(const Lectura& l) {
 }
 
 // Calcula y muestra la absorbancia de la muestra m respecto del blanco.
-void medirCon(const Lectura& m) {
+void medirCon(const Lectura& m) { //Calcula las tres absorbancias, elige el canal que más absorbe, dibuja la pantalla y escribe la línea MUESTRA por serie
   if (!calibrado) {
     mensaje("Primero CALIBRAR", "con el blanco");
     Serial.println("ERROR: primero calibrar con el blanco");
@@ -233,7 +233,7 @@ void setup() {
     mensaje("Listo", simulado ? "Envie CAL,R,G,B,C" : "Pon el blanco y", simulado ? "con el blanco" : "CALIBRAR (o tecla c)");
   }
 }
-
+// Con sensor real: botones o teclas c y m. En modo simulado: lee los comandos CAL y MED
 void loop() {
   if (simulado) {
     leerSerie();                              // datos que llegan del computador
