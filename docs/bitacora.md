@@ -95,3 +95,13 @@
   instrucciones de firmware al hardware realmente armado.
 - Pendiente: terminar el diagnóstico de J5, probar la pantalla por J4, calibrar con agua, curva con diluciones
   (0, 25, 50, 75, 100 %), repetibilidad (5 mediciones), imprimir la caja v2 y crear la versión `v1.0-defensa`.
+
+## 30 de noviembre de 2026: medición con sensor real en protoboard
+
+- Se armó el sensor, la pantalla y la XIAO en protoboard (3V3, GND, SDA y SCL comunes). El escáner I2C detectó 0x29 y 0x3C
+  después de corregir los cables de SDA y SCL del sensor.
+- Los pulsadores de la protoboard no respondieron, así que se agregó control por teclado en el Monitor Serie (`c` calibra, `m` mide).
+- Medición por reflexión (bolsa con agua sobre el sensor, papel blanco encima, trapo oscuro): blanco A = −0,003 ± 0,001;
+  con 15 gotas de colorante A_B = 0,038 ± 0,001. La curva no es lineal en este montaje; el punto de 20 gotas se descartó
+  porque el montaje se movió. Datos en `docs/pruebas.md`.
+- Pendiente: medir 3,3 V en J5 pin 7, imprimir la caja v2 y repetir la curva con cubeta de 1 cm.
