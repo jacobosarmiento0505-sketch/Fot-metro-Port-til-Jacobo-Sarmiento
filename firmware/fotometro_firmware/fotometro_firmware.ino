@@ -72,7 +72,7 @@ Lectura medirPromedio() { // Lee el sensor 10 veces y promedia. En modo simulado
 }
 
 // PROCESAMIENTO: absorbancia de un canal
-float absorbancia(float i0, float i) {
+float absorbancia(float i0, float i) { // A = log₁₀(I₀ / I); devuelve NaN si algún valor es 0 o negativo
   if (i0 <= 0 || i <= 0) return NAN;
   return log10f(i0 / i);
 }
