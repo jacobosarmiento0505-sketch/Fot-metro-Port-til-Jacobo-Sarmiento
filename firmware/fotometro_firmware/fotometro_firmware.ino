@@ -31,9 +31,9 @@
 #include <Adafruit_TCS34725.h>
 
 // ---- Modo de montaje ----
-// Descomentar la linea siguiente si se prueba en PROTOBOARD (sin la placa).
-// En la placa, los botones ya tienen pull-up externo de 10k (R3/R4).
-// #define PROTOBOARD
+// Dejar la linea siguiente activa si se prueba en PROTOBOARD (sin la placa).
+// En la placa, comentarla: los botones ya tienen pull-up externo de 10k (R3/R4).
+#define PROTOBOARD   // activo: version cargada en la protoboard. Comentar esta linea para usar la placa
 
 // ---- Pines (conexiones de J3 con cables dupont) ----
 // Placa usada: Seeed XIAO ESP32-C3  (Arduino IDE: Herramientas > Placa > "XIAO_ESP32C3")
@@ -229,7 +229,7 @@ void setup() {
     calibrado = true;
     mensaje("Listo", "Blanco anterior OK", simulado ? "Envie MED,R,G,B,C" : "MEDIR o CALIBRAR");
   } else {
-    mensaje("Listo", simulado ? "Envie CAL,R,G,B,C" : "Pon el blanco y", simulado ? "con el blanco" : "aprieta CALIBRAR");
+    mensaje("Listo", simulado ? "Envie CAL,R,G,B,C" : "Pon el blanco y", simulado ? "con el blanco" : "CALIBRAR (o tecla c)");
   }
 }
 
@@ -237,8 +237,14 @@ void loop() {
   if (simulado) {
     leerSerie();                              // datos que llegan del computador
   } else {
-    if (botonApretado(PIN_CAL)) calibrar();   // datos que llegan del sensor
-    if (botonApretado(PIN_MED)) medir();
+    if (botonApretado(PIN_CAL)) { Serial.println("Boton CALIBRAR"); calibrar(); }   // datos que llegan del sensor
+    if (botonApretado(PIN_MED)) { Serial.println("Boton MEDIR"); medir(); }
+    // Control por teclado desde el Monitor Serie (115200, con Nueva linea): c = calibrar, m = medir
+    while (Serial.available()) {
+      char ch = Serial.read();
+      if (ch == 'c' || ch == 'C') calibrar();
+      if (ch == 'm' || ch == 'M') medir();
+    }
   }
   delay(10);
 }
