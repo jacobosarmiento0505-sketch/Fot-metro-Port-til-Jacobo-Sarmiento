@@ -59,7 +59,8 @@ String lineaSerie = "";               // buffer del comando recibido por USB
 
 // ---------------------------------------------------------------------
 // ADQUISICION: lectura real del sensor (promedio de N lecturas)
-Lectura medirPromedio() {
+
+Lectura medirPromedio() { // Lee el sensor 10 veces y promedia. En modo simulado, leerSerie() (190) lee los valores que llegan por USB
   Lectura s = {0, 0, 0, 0};
   for (int i = 0; i < N_PROMEDIO; i++) {
     uint16_t r, g, b, c;
