@@ -8,7 +8,7 @@ Todo el procesamiento ocurre en el microcontrolador: no se necesita una aplicaci
 
 ## Estado y versión
 
-**Versión presentada en la defensa (Parte III):** `v1.0-defensa`
+**Versión presentada en la defensa (Parte III):** `v1.1-defensa`
 (etiqueta/release de este repositorio; ver *Releases* en GitHub).
 
 | Componente | Estado |
@@ -16,7 +16,7 @@ Todo el procesamiento ocurre en el microcontrolador: no se necesita una aplicaci
 | Esquemático y PCB (KiCad) | Terminado. DRC con 0,8 mm de ancho y separación: 0 violaciones, 40/40 conexiones, ruteo en B.Cu. |
 | Placa fabricada (v2, 117,3 × 77,3 mm) | Fresada y soldada. Sin cortocircuitos (verificado con multímetro). |
 | Archivos de fabricación | Terminados (`electronica/outputs/`). |
-| Firmware | Implementado (`firmware/`): calibración con blanco, absorbancia por canal, pantalla y registro serie. Cargado en la XIAO. |
+| Firmware | Implementado (`firmware/`): calibración con blanco, absorbancia por canal, pantalla, registro serie y control por teclado (`c`/`m`). Cargado en la XIAO y probado con el sensor real en protoboard. |
 | Software externo | No es necesario: el sistema funciona solo con el microcontrolador. Hay un **simulador opcional** de sensor para el computador (`software/simulador/`). |
 | Caja 3D (v2, 5 piezas PLA, 174 × 86 × 45 mm) | Diseñada; pendiente de impresión. |
 
@@ -37,14 +37,15 @@ por cables a los conectores de la placa. La placa de circuito impreso no cambió
 - [x] Placa soldada: sin cortocircuitos entre pistas de alimentación, señal y GND; las soldaduras tienen continuidad con su pista.
 - [x] Sensor TCS34725 detectado por el escáner I2C en **0x29** (probado en protoboard).
 - [x] Pantalla OLED detectada en **0x3C** (sola y junto al sensor, en protoboard).
+- [x] Firmware cargado en la XIAO y probado con el **sensor real en protoboard**: calibración con agua y medición.
+- [x] Calibración y medición con muestra real: blanco A = −0,003 ± 0,001; con colorante (15 gotas) A_B = 0,038 ± 0,001 (ver `docs/pruebas.md`).
 - [x] Bus I2C de la placa con la XIAO sano: resistencias pull-up R1/R2 y riel de 3,3 V funcionan (el escáner no reporta errores de bus).
-- [ ] Sensor a través del conector J5 de la placa: **en diagnóstico** (el sensor no enciende su LED; se mide el voltaje en J5 pin 7 para ubicar el corte). Si no se resuelve antes de la defensa, el flujo de datos se demuestra con el «Modo simulado».
+- [ ] Sensor a través del conector J5 de la placa: **sin resolver** (el sensor no enciende su LED; falta medir el voltaje en J5 pin 7). La medición final se hizo en protoboard.
 - [ ] Pantalla a través del conector J4 de la placa.
 - [ ] Procesamiento en la XIAO con datos simulados desde el computador: calibración, absorbancia, pantalla y fallas (ver `docs/pruebas.md`). _Marcar cuando se haya probado en el equipo._
-- [ ] Calibración y medición con muestra real: la absorbancia sube con una muestra coloreada.
-- [ ] Curva con diluciones (0, 25, 50, 75, 100 %) y repetibilidad (5 repeticiones).
+- [ ] Curva lineal de absorbancia: **no lograda** (máxima medida 0,038; montaje casero por reflexión). Pendiente repetirla con la cubeta de 1 cm y la caja v2.
 
-> Esta tabla se actualiza con la evidencia real de cada prueba antes de la defensa.
+> Esta tabla refleja la evidencia real de cada prueba al momento de la defensa.
 
 ### Modo simulado (sin sensor)
 
@@ -58,7 +59,7 @@ la salida serie usan el **mismo código** que con el sensor real; solo cambia el
 ### Prototipo en protoboard
 
 Además de la placa soldada, el prototipo funcional se montó en **protoboard** con los mismos módulos y los
-mismos pines, para probar el flujo completo mientras se diagnostica el conector J5 de la placa.
+mismos pines, para probar el flujo completo, porque el conector J5 de la placa no llegó a funcionar.
 
 | XIAO | Sensor TCS34725 | Pantalla OLED |
 |---|---|---|
@@ -67,7 +68,7 @@ mismos pines, para probar el flujo completo mientras se diagnostica el conector 
 | D4 (SDA) | SDA | SDA |
 | D5 (SCL) | SCL | SCL |
 
-Botones: CALIBRAR entre **D2** y GND, MEDIR entre **D3** y GND. En el firmware se activa la línea
+Botones: CALIBRAR entre **D2** y GND, MEDIR entre **D3** y GND. En el firmware está activa la línea
 `#define PROTOBOARD` (usa el pull-up interno en vez de las resistencias R3/R4 de la placa).
 
 ## Resumen del hardware
