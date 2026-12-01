@@ -59,8 +59,7 @@ String lineaSerie = "";               // buffer del comando recibido por USB
 
 // ---------------------------------------------------------------------
 // ADQUISICION: lectura real del sensor (promedio de N lecturas)
-
-Lectura medirPromedio() { // Lee el sensor 10 veces y promedia. En modo simulado, leerSerie() (190) lee los valores que llegan por USB
+Lectura medirPromedio() {
   Lectura s = {0, 0, 0, 0};
   for (int i = 0; i < N_PROMEDIO; i++) {
     uint16_t r, g, b, c;
@@ -72,7 +71,7 @@ Lectura medirPromedio() { // Lee el sensor 10 veces y promedia. En modo simulado
 }
 
 // PROCESAMIENTO: absorbancia de un canal
-float absorbancia(float i0, float i) { // A = log₁₀(I₀ / I); devuelve NaN si algún valor es 0 o negativo
+float absorbancia(float i0, float i) {
   if (i0 <= 0 || i <= 0) return NAN;
   return log10f(i0 / i);
 }
@@ -128,7 +127,7 @@ void calibrarCon(const Lectura& l) {
 }
 
 // Calcula y muestra la absorbancia de la muestra m respecto del blanco.
-void medirCon(const Lectura& m) { //Calcula las tres absorbancias, elige el canal que más absorbe, dibuja la pantalla y escribe la línea MUESTRA por serie
+void medirCon(const Lectura& m) {
   if (!calibrado) {
     mensaje("Primero CALIBRAR", "con el blanco");
     Serial.println("ERROR: primero calibrar con el blanco");
@@ -233,7 +232,7 @@ void setup() {
     mensaje("Listo", simulado ? "Envie CAL,R,G,B,C" : "Pon el blanco y", simulado ? "con el blanco" : "CALIBRAR (o tecla c)");
   }
 }
-// Con sensor real: botones o teclas c y m. En modo simulado: lee los comandos CAL y MED
+
 void loop() {
   if (simulado) {
     leerSerie();                              // datos que llegan del computador
